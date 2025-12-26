@@ -1,0 +1,21 @@
+# ============================================
+# DEVELOPMENT CONFIGURATION
+# ============================================
+# Settings for development and debugging
+# - High frequency updates
+# - Safe battery thresholds
+# - Verbose operation
+
+robot_simulator:
+  ros__parameters:
+    publish_rate: 5.0            # High frequency for debugging
+    max_speed: 1.0               # Safe speed for development
+    low_battery_threshold: 60.0  # Keep batteries safe during development
+    critical_battery_threshold: 30.0
+
+fleet_monitor:
+  ros__parameters:
+    monitor_rate: 3.0            # Frequent monitoring
+    alert_on_low_battery: true
+    alert_on_errors: true
+    low_battery_fleet_threshold: 50.0
