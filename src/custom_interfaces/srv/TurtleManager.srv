@@ -1,0 +1,10 @@
+# Commande : "spawn", "list" ou "delete"
+string command
+string turtle_name
+float32 x
+float32 y
+float32 theta
+---
+bool success
+string message
+string[] turtle_list

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 
 import rclpy
+from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 from example_interfaces.srv import SetBool
 from geometry_msgs.msg import Twist
@@ -64,11 +65,11 @@ def main(args=None):
     
     try:
         rclpy.spin(server)
-    except KeyboardInterrupt:
+    except (KeyboardInterrupt, ExternalShutdownException):
         pass
     
     server.destroy_node()
-    rclpy.shutdown()
+    rclpy.try_shutdown()
 
 
 if __name__ == '__main__':

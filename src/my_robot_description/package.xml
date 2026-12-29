@@ -2,9 +2,9 @@
 <package format="3">
 <name>my_robot_description</name>
 <version>0.0.0</version>
-<description>TODO: Package description</description>
-<maintainer email="edouard.renard.pro@gmail.com">ed</maintainer>
-<license>TODO: License declaration</license>
+<description>Robot mobile à deux roues décrit en URDF, à visualiser dans RViz avec joint_state_publisher_gui.</description>
+<maintainer email="Vantablack04@users.noreply.github.com">Fortune NGOMA</maintainer>
+<license>MIT</license>
 <buildtool_depend>ament_cmake</buildtool_depend>
 <test_depend>ament_lint_auto</test_depend>
 <test_depend>ament_lint_common</test_depend>

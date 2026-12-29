@@ -3,8 +3,8 @@
 <package format="3">
   <name>fleet_interfaces</name>
   <version>1.0.0</version>
-  <description>Custom interfaces for robot fleet management</description>
-  <maintainer email="your.email@example.com">Your Name</maintainer>
+  <description>Interfaces de la flotte : messages RobotStatus et FleetCommand, services AssignTask et GetFleetStatus.</description>
+  <maintainer email="Vantablack04@users.noreply.github.com">Fortune NGOMA</maintainer>
   <license>MIT</license>
 
   <!-- Build tool (always needed) -->

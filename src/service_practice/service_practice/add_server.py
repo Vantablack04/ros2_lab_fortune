@@ -1,37 +1,56 @@
-#!/usr/bin/env python
+#!/usr/bin/env python3
+"""
+Serveur « add_two_ints » : additionne deux entiers, avec quelques variantes
+pour s'exercer à la logique côté serveur (multiplication au-delà de 100,
+soustraction quand a < b, cas particuliers quand b vaut 0).
+"""
+import rclpy
+from rclpy.executors import ExternalShutdownException
+from rclpy.node import Node
 
-import rospy
-from service_practice.srv import AddTwoInts, AddTwoIntsResponse
+from custom_interfaces.srv import AddTwoInts
 
-def handle_add_two_ints(req):
-    rospy.loginfo("Received request: %d + %d", req.a, req.b)
-    
-    if req.b == 0 and req.a == 0:
-        return AddTwoIntsResponse(0, "Both numbers are zero")
-    
-    # Handle division by zero scenario
-    if req.b == 0:
-        return AddTwoIntsResponse(0, "Error: Division by zero attempted")
-    
-    # This service primarily adds, but we can demonstrate other operations
-    result = req.a + req.b
-    message = "Addition successful"
-    
-    # Bonus: Demonstrate different operations based on input
-    if req.a > 100 and req.b > 100:
-        result = req.a * req.b
-        message = "Multiplication performed (both numbers > 100)"
-    elif req.a < req.b:
-        result = req.b - req.a
-        message = "Subtraction performed (b - a)"
-    
-    return AddTwoIntsResponse(result, message)
 
-def add_two_ints_server():
-    rospy.init_node('add_two_ints_server')
-    s = rospy.Service('add_two_ints', AddTwoInts, handle_add_two_ints)
-    rospy.loginfo("Ready to add two ints.")
-    rospy.spin()
+class AddTwoIntsServer(Node):
+    def __init__(self):
+        super().__init__('add_two_ints_server')
+        self.srv = self.create_service(AddTwoInts, 'add_two_ints', self.handle_add_two_ints)
+        self.get_logger().info('Ready to add two ints.')
 
-if __name__ == "__main__":
-    add_two_ints_server()
+    def handle_add_two_ints(self, request, response):
+        a, b = request.a, request.b
+        self.get_logger().info(f'Received request: {a} + {b}')
+
+        if a == 0 and b == 0:
+            response.sum, response.message = 0, 'Both numbers are zero'
+            return response
+
+        # Cas d'école : on traite b = 0 comme une « division par zéro »
+        if b == 0:
+            response.sum, response.message = 0, 'Error: Division by zero attempted'
+            return response
+
+        result, message = a + b, 'Addition successful'
+        if a > 100 and b > 100:
+            result, message = a * b, 'Multiplication performed (both numbers > 100)'
+        elif a < b:
+            result, message = b - a, 'Subtraction performed (b - a)'
+
+        response.sum, response.message = result, message
+        return response
+
+
+def main():
+    rclpy.init()
+    node = AddTwoIntsServer()
+    try:
+        rclpy.spin(node)
+    except (KeyboardInterrupt, ExternalShutdownException):
+        pass
+    finally:
+        node.destroy_node()
+        rclpy.try_shutdown()
+
+
+if __name__ == '__main__':
+    main()

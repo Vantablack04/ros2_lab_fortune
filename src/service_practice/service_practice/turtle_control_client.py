@@ -60,7 +60,7 @@ def main(args=None):
         client.get_logger().error(f'Service call failed: {e}')
     
     client.destroy_node()
-    rclpy.shutdown()
+    rclpy.try_shutdown()
 
 
 if __name__ == '__main__':

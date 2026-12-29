@@ -1,33 +1,45 @@
-#!/usr/bin/env python
-
-import rospy
+#!/usr/bin/env python3
+"""Serveur « get_turtle_pose » : renvoie la dernière pose reçue sur /turtle1/pose."""
+import rclpy
+from rclpy.executors import ExternalShutdownException
+from rclpy.node import Node
 from turtlesim.msg import Pose
-from service_practice.srv import TurtlePose, TurtlePoseResponse
 
-class TurtlePoseServer:
+from custom_interfaces.srv import TurtlePose
+
+
+class TurtlePoseServer(Node):
     def __init__(self):
+        super().__init__('turtle_pose_server')
         self.current_pose = None
-        self.pose_sub = rospy.Subscriber('/turtle1/pose', Pose, self.pose_callback)
-        self.service = rospy.Service('get_turtle_pose', TurtlePose, self.handle_pose_request)
-        rospy.loginfo("Turtle Pose Server started")
+        self.pose_sub = self.create_subscription(Pose, '/turtle1/pose', self.pose_callback, 10)
+        self.srv = self.create_service(TurtlePose, 'get_turtle_pose', self.handle_pose_request)
+        self.get_logger().info('Turtle Pose Server started')
 
-    def pose_callback(self, data):
-        self.current_pose = data
+    def pose_callback(self, msg):
+        self.current_pose = msg
 
-    def handle_pose_request(self, req):
+    def handle_pose_request(self, request, response):
         if self.current_pose is None:
-            rospy.logwarn("No pose data received yet")
-            return TurtlePoseResponse(0.0, 0.0, 0.0)
-        
-        rospy.loginfo("Returning turtle pose: x=%.2f, y=%.2f, theta=%.2f", 
-                     self.current_pose.x, self.current_pose.y, self.current_pose.theta)
-        
-        return TurtlePoseResponse(self.current_pose.x, self.current_pose.y, self.current_pose.theta)
+            self.get_logger().warn('No pose data received yet')
+            return response  # x = y = theta = 0
+        p = self.current_pose
+        self.get_logger().info(f'Returning turtle pose: x={p.x:.2f}, y={p.y:.2f}, theta={p.theta:.2f}')
+        response.x, response.y, response.theta = p.x, p.y, p.theta
+        return response
+
 
 def main():
-    rospy.init_node('turtle_pose_server')
-    turtle_pose_server = TurtlePoseServer()
-    rospy.spin()
+    rclpy.init()
+    node = TurtlePoseServer()
+    try:
+        rclpy.spin(node)
+    except (KeyboardInterrupt, ExternalShutdownException):
+        pass
+    finally:
+        node.destroy_node()
+        rclpy.try_shutdown()
 
-if __name__ == "__main__":
+
+if __name__ == '__main__':
     main()

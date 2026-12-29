@@ -1,0 +1,5 @@
+# Pas de requête : le serveur renvoie la dernière pose connue de turtle1
+---
+float32 x
+float32 y
+float32 theta

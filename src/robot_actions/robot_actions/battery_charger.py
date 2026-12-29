@@ -13,6 +13,7 @@ Think of it like a phone charger:
 
 import time
 import rclpy
+from rclpy.executors import ExternalShutdownException
 from rclpy.action import ActionServer, CancelResponse, GoalResponse
 from rclpy.node import Node
 from custom_interfaces.action import ChargeBattery
@@ -177,11 +178,11 @@ def main(args=None):
     
     try:
         rclpy.spin(charger)
-    except KeyboardInterrupt:
+    except (KeyboardInterrupt, ExternalShutdownException):
         charger.get_logger().info('Shutting down...')
     
     charger.destroy_node()
-    rclpy.shutdown()
+    rclpy.try_shutdown()
 
 
 if __name__ == '__main__':

@@ -22,9 +22,9 @@ setup(
     ],
     install_requires=['setuptools'],
     zip_safe=True,
-    maintainer='Your Name',
-    maintainer_email='your.email@example.com',
-    description='Fleet management system with parameterized nodes',
+    maintainer='Fortune NGOMA',
+    maintainer_email='Vantablack04@users.noreply.github.com',
+    description='Flotte multi-robots simulée : robots paramétrables (éclaireur, transporteur, nettoyeur), supervision, tableau de bord et arrêt d\'urgence.',
     license='MIT',
     tests_require=['pytest'],
     entry_points={

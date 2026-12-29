@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 
 import rclpy
+from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 from fleet_interfaces.msg import RobotStatus, FleetCommand
 from geometry_msgs.msg import Pose, Twist, Point
@@ -92,8 +93,12 @@ class RobotSimulator(Node):
         # ============================================
         # SUBSCRIBERS
         # ============================================
+        # Topic absolu : chaque robot vit dans son namespace (robot_alpha, ...),
+        # mais les ordres de flotte sont diffusés sur /fleet_command.
+        # Avec un nom relatif, le robot écouterait /robot_alpha/fleet_command
+        # et ne recevrait jamais l'arrêt d'urgence.
         self.command_sub = self.create_subscription(
-            FleetCommand, 'fleet_command', self.command_callback, 10)
+            FleetCommand, '/fleet_command', self.command_callback, 10)
         
         # ============================================
         # TIMER FOR STATUS PUBLISHING
@@ -325,11 +330,11 @@ def main(args=None):
     node = RobotSimulator()
     try:
         rclpy.spin(node)
-    except KeyboardInterrupt:
+    except (KeyboardInterrupt, ExternalShutdownException):
         pass
     finally:
         node.destroy_node()
-        rclpy.shutdown()
+        rclpy.try_shutdown()
 
 
 if __name__ == '__main__':

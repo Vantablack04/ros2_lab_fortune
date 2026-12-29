@@ -16,7 +16,7 @@ import rclpy
 from rclpy.action import ActionServer, CancelResponse, GoalResponse
 from rclpy.node import Node
 from custom_interfaces.action import ChargeBattery
-from rclpy.executors import MultiThreadedExecutor
+from rclpy.executors import ExternalShutdownException, MultiThreadedExecutor
 from rclpy.callback_groups import ReentrantCallbackGroup
 
 
@@ -163,9 +163,13 @@ class BatteryChargerPreempt(Node):
 def main(args=None):
     rclpy.init(args=args)
     charger = BatteryChargerPreempt()
-    rclpy.spin(charger,MultiThreadedExecutor())
-    charger.destroy_node()
-    rclpy.shutdown()
+    try:
+        rclpy.spin(charger, MultiThreadedExecutor())
+    except (KeyboardInterrupt, ExternalShutdownException):
+        charger.get_logger().info('Shutting down...')
+    finally:
+        charger.destroy_node()
+        rclpy.try_shutdown()
 
 
 if __name__ == '__main__':

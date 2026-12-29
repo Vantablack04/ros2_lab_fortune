@@ -13,10 +13,10 @@ setup(
     ],
     install_requires=['setuptools'],
     zip_safe=True,
-    maintainer='itachi',
-    maintainer_email='itachi@todo.todo',
-    description='TODO: Package description',
-    license='TODO: License declaration',
+    maintainer='Fortune NGOMA',
+    maintainer_email='Vantablack04@users.noreply.github.com',
+    description='Premiers pas en ROS 2 : publisher et subscriber, nombres doublés, ping-pong entre deux nœuds et un carré dessiné dans turtlesim.',
+    license='MIT',
     extras_require={
         'test': [
             'pytest',

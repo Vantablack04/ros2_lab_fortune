@@ -1,77 +1,77 @@
-#!/usr/bin/env python
-
-import rospy
-from service_practice.srv import EmergencyStop, EmergencyStopRequest
-import threading
+#!/usr/bin/env python3
+"""
+Client d'arrêt d'urgence : simule une téléopération qui fait bouger la tortue
+au hasard (10 Hz), puis déroule un scénario status -> stop -> status -> reset
+-> status pour voir l'arrêt d'urgence prendre le dessus.
+"""
+import random
 import time
 
-class EmergencyStopClient:
+import rclpy
+from rclpy.executors import ExternalShutdownException
+from rclpy.node import Node
+from geometry_msgs.msg import Twist
+
+from custom_interfaces.srv import EmergencyStop
+
+
+class EmergencyStopClient(Node):
     def __init__(self):
-        rospy.wait_for_service('emergency_stop')
-        self.emergency_stop = rospy.ServiceProxy('emergency_stop', EmergencyStop)
+        super().__init__('emergency_stop_client')
+        self.cli = self.create_client(EmergencyStop, 'emergency_stop')
+        while not self.cli.wait_for_service(timeout_sec=1.0):
+            self.get_logger().info('Waiting for the emergency_stop service...')
+
+        # téléopération simulée : commandes aléatoires à 10 Hz
+        self.cmd_vel_pub = self.create_publisher(Twist, '/turtle1/cmd_vel', 10)
+        self.teleop_timer = self.create_timer(0.1, self.simulate_teleop)
+        self.get_logger().info("Emergency Stop Client started. Commands: 'stop', 'reset', 'status'")
+
+    def simulate_teleop(self):
+        msg = Twist()
+        msg.linear.x = random.uniform(0.5, 2.0)
+        msg.angular.z = random.uniform(-1.0, 1.0)
+        self.cmd_vel_pub.publish(msg)
 
     def send_command(self, command):
-        req = EmergencyStopRequest()
-        req.command = command
-        
-        try:
-            response = self.emergency_stop(req)
-            rospy.loginfo("Emergency Stop Response: %s", response.message)
-            return response.success, response.message
-        except rospy.ServiceException as e:
-            rospy.logerr("Service call failed: %s", e)
-            return False, str(e)
+        request = EmergencyStop.Request()
+        request.command = command
+        future = self.cli.call_async(request)
+        rclpy.spin_until_future_complete(self, future)
+        response = future.result()
+        if response is None:
+            self.get_logger().error(f'Service call failed: {future.exception()}')
+            return False, ''
+        self.get_logger().info(f'Emergency Stop Response: {response.message}')
+        return response.success, response.message
 
-def simulate_teleop():
-    """Simulate a teleoperation node that keeps moving the turtle"""
-    import random
-    cmd_vel_pub = rospy.Publisher('/turtle1/cmd_vel', Twist, queue_size=10)
-    rate = rospy.Rate(10)  # 10 Hz
-    
-    rospy.loginfo("Starting simulated teleop node...")
-    
-    while not rospy.is_shutdown():
-        # Generate random movement commands
-        twist_msg = Twist()
-        twist_msg.linear.x = random.uniform(0.5, 2.0)
-        twist_msg.angular.z = random.uniform(-1.0, 1.0)
-        
-        cmd_vel_pub.publish(twist_msg)
-        rate.sleep()
+    def spin_for(self, seconds):
+        """Attend sans bloquer les callbacks (la téléopération continue)."""
+        end = time.monotonic() + seconds
+        while time.monotonic() < end:
+            rclpy.spin_once(self, timeout_sec=0.05)
+
 
 def main():
-    rospy.init_node('emergency_stop_client')
-    client = EmergencyStopClient()
-    
-    # Start simulated teleop in a separate thread
-    teleop_thread = threading.Thread(target=simulate_teleop)
-    teleop_thread.daemon = True
-    teleop_thread.start()
-    
-    rospy.loginfo("Emergency Stop Client started")
-    rospy.loginfo("Commands: 'stop', 'reset', 'status'")
-    
-    # Test sequence
-    rospy.sleep(2)
-    
-    # Check status
-    client.send_command("status")
-    rospy.sleep(1)
-    
-    # Activate emergency stop
-    client.send_command("stop")
-    rospy.sleep(3)
-    
-    # Check status again
-    client.send_command("status")
-    rospy.sleep(1)
-    
-    # Reset emergency stop
-    client.send_command("reset")
-    rospy.sleep(2)
-    
-    # Final status check
-    client.send_command("status")
+    rclpy.init()
+    node = EmergencyStopClient()
+    try:
+        node.spin_for(2.0)
+        node.send_command('status')
+        node.spin_for(1.0)
+        node.send_command('stop')
+        node.spin_for(3.0)
+        node.send_command('status')
+        node.spin_for(1.0)
+        node.send_command('reset')
+        node.spin_for(2.0)
+        node.send_command('status')
+    except (KeyboardInterrupt, ExternalShutdownException):
+        pass
+    finally:
+        node.destroy_node()
+        rclpy.try_shutdown()
 
-if __name__ == "__main__":
+
+if __name__ == '__main__':
     main()

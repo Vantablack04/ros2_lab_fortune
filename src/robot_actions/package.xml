@@ -3,9 +3,9 @@
 <package format="3">
   <name>robot_actions</name>
   <version>0.0.0</version>
-  <description>TODO: Package description</description>
-  <maintainer email="itachi@todo.todo">itachi</maintainer>
-  <license>TODO: License declaration</license>
+  <description>Serveur d'action de recharge de batterie en quatre stratégies (simple, file d'attente, préemption, rejet) et son client avec retour de progression.</description>
+  <maintainer email="Vantablack04@users.noreply.github.com">Fortune NGOMA</maintainer>
+  <license>MIT</license>
 
   <depend>rclpy</depend>
   <depend>custom_interfaces</depend>

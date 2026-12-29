@@ -13,10 +13,10 @@ setup(
     ],
     install_requires=['setuptools'],
     zip_safe=True,
-    maintainer='itachi',
-    maintainer_email='itachi@todo.todo',
-    description='TODO: Package description',
-    license='TODO: License declaration',
+    maintainer='Fortune NGOMA',
+    maintainer_email='Vantablack04@users.noreply.github.com',
+    description='Serveur d\'action de recharge de batterie en quatre stratégies (simple, file d\'attente, préemption, rejet) et son client avec retour de progression.',
+    license='MIT',
     extras_require={
         'test': [
             'pytest',

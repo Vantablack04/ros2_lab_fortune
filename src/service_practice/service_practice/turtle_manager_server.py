@@ -1,128 +1,103 @@
-#!/usr/bin/env python
+#!/usr/bin/env python3
+"""
+Gestionnaire de tortues : un service « turtle_manager » qui s'appuie lui-même
+sur les services /spawn et /kill de turtlesim.
 
-import rospy
-from turtlesim.srv import Spawn, Kill
-from service_practice.srv import TurtleManager, TurtleManagerResponse
+Commandes : "spawn" (refuse les doublons), "list" et "delete".
+Les callbacks sont asynchrones : le serveur attend la réponse de turtlesim
+avec « await » sans bloquer l'exécuteur. Les clients /spawn et /kill sont
+dans leur propre groupe de callbacks : dans le groupe par défaut, leur réponse
+attendrait la fin du service en cours, qui l'attend lui-même (interblocage).
+"""
+import rclpy
+from rclpy.executors import ExternalShutdownException
+from rclpy.callback_groups import MutuallyExclusiveCallbackGroup
+from rclpy.node import Node
+from turtlesim.srv import Kill, Spawn
 
-class TurtleManagerServer:
+from custom_interfaces.srv import TurtleManager
+
+
+class TurtleManagerServer(Node):
     def __init__(self):
-        self.active_turtles = {}  # Dictionary to track turtle names and positions
-        
-        # Wait for required services
-        rospy.wait_for_service('/spawn')
-        rospy.wait_for_service('/kill')
-        
-        self.spawn_turtle = rospy.ServiceProxy('/spawn', Spawn)
-        self.kill_turtle = rospy.ServiceProxy('/kill', Kill)
-        
-        self.service = rospy.Service('turtle_manager', TurtleManager, self.handle_turtle_manager)
-        rospy.loginfo("Turtle Manager Server started")
+        super().__init__('turtle_manager_server')
+        self.active_turtles = {}  # nom -> pose d'apparition
 
-    def handle_turtle_manager(self, req):
-        response = TurtleManagerResponse()
-        
-        if req.command == "spawn":
-            response = self.spawn_turtle_handler(req)
-        elif req.command == "list":
-            response = self.list_turtles_handler(req)
-        elif req.command == "delete":
-            response = self.delete_turtle_handler(req)
+        clients = MutuallyExclusiveCallbackGroup()
+        self.spawn_cli = self.create_client(Spawn, '/spawn', callback_group=clients)
+        self.kill_cli = self.create_client(Kill, '/kill', callback_group=clients)
+        for cli in (self.spawn_cli, self.kill_cli):
+            while not cli.wait_for_service(timeout_sec=1.0):
+                self.get_logger().info(f'Waiting for {cli.srv_name}...')
+
+        self.srv = self.create_service(TurtleManager, 'turtle_manager', self.handle_turtle_manager)
+        self.get_logger().info('Turtle Manager is ready to handle requests')
+
+    async def handle_turtle_manager(self, request, response):
+        if request.command == 'spawn':
+            await self.spawn_turtle(request, response)
+        elif request.command == 'list':
+            response.success = True
+            response.message = f'Found {len(self.active_turtles)} active turtles'
+            self.get_logger().info(f'Active turtles: {list(self.active_turtles)}')
+        elif request.command == 'delete':
+            await self.delete_turtle(request, response)
         else:
             response.success = False
-            response.message = f"Unknown command: {req.command}"
-        
+            response.message = f'Unknown command: {request.command}'
+        response.turtle_list = list(self.active_turtles)
         return response
 
-    def spawn_turtle_handler(self, req):
-        response = TurtleManagerResponse()
-        
-        # Check if turtle name is provided
-        if not req.turtle_name:
-            response.success = False
-            response.message = "Turtle name is required for spawn command"
-            return response
-        
-        # Check for duplicates (Bonus feature)
-        if req.turtle_name in self.active_turtles:
-            response.success = False
-            response.message = f"Turtle '{req.turtle_name}' already exists"
-            return response
-        
-        try:
-            # Spawn the turtle
-            spawn_resp = self.spawn_turtle(
-                x=req.x if req.x != 0 else 5.0,
-                y=req.y if req.y != 0 else 5.0,
-                theta=req.theta if req.theta != 0 else 0.0,
-                name=req.turtle_name
-            )
-            
-            if spawn_resp.name:
-                # Store turtle information
-                self.active_turtles[req.turtle_name] = {
-                    'x': req.x,
-                    'y': req.y,
-                    'theta': req.theta
-                }
-                response.success = True
-                response.message = f"Turtle '{req.turtle_name}' spawned successfully"
-                rospy.loginfo(response.message)
-            else:
-                response.success = False
-                response.message = "Failed to spawn turtle"
-                
-        except rospy.ServiceException as e:
-            response.success = False
-            response.message = f"Service call failed: {e}"
-        
-        response.turtle_list = list(self.active_turtles.keys())
-        return response
+    async def spawn_turtle(self, request, response):
+        name = request.turtle_name
+        if not name:
+            response.success, response.message = False, 'Turtle name is required for spawn command'
+            return
+        if name in self.active_turtles:
+            response.success, response.message = False, f"Turtle '{name}' already exists"
+            return
 
-    def list_turtles_handler(self, req):
-        response = TurtleManagerResponse()
-        response.success = True
-        response.message = f"Found {len(self.active_turtles)} active turtles"
-        response.turtle_list = list(self.active_turtles.keys())
-        
-        rospy.loginfo("Active turtles: %s", response.turtle_list)
-        return response
+        spawn = Spawn.Request()
+        spawn.x = request.x if request.x != 0 else 5.0
+        spawn.y = request.y if request.y != 0 else 5.0
+        spawn.theta = request.theta
+        spawn.name = name
+        result = await self.spawn_cli.call_async(spawn)
+        if result is not None and result.name:
+            self.active_turtles[name] = {'x': spawn.x, 'y': spawn.y, 'theta': spawn.theta}
+            response.success, response.message = True, f"Turtle '{name}' spawned successfully"
+            self.get_logger().info(response.message)
+        else:
+            response.success, response.message = False, 'Failed to spawn turtle'
 
-    def delete_turtle_handler(self, req):
-        response = TurtleManagerResponse()
-        
-        if not req.turtle_name:
-            response.success = False
-            response.message = "Turtle name is required for delete command"
-            return response
-        
-        if req.turtle_name not in self.active_turtles:
-            response.success = False
-            response.message = f"Turtle '{req.turtle_name}' not found"
-            return response
-        
-        try:
-            # Kill the turtle (turtlesim expects just the name)
-            self.kill_turtle(req.turtle_name)
-            
-            # Remove from active turtles
-            del self.active_turtles[req.turtle_name]
-            
-            response.success = True
-            response.message = f"Turtle '{req.turtle_name}' deleted successfully"
-            rospy.loginfo(response.message)
-            
-        except rospy.ServiceException as e:
-            response.success = False
-            response.message = f"Service call failed: {e}"
-        
-        response.turtle_list = list(self.active_turtles.keys())
-        return response
+    async def delete_turtle(self, request, response):
+        name = request.turtle_name
+        if not name:
+            response.success, response.message = False, 'Turtle name is required for delete command'
+            return
+        if name not in self.active_turtles:
+            response.success, response.message = False, f"Turtle '{name}' not found"
+            return
+
+        kill = Kill.Request()
+        kill.name = name
+        await self.kill_cli.call_async(kill)
+        del self.active_turtles[name]
+        response.success, response.message = True, f"Turtle '{name}' deleted successfully"
+        self.get_logger().info(response.message)
+
 
 def main():
-    rospy.init_node('turtle_manager_server')
-    turtle_manager = TurtleManagerServer()
-    rospy.loginfo("Turtle Manager is ready to handle requests")
-    rospy.spin()
+    rclpy.init()
+    node = TurtleManagerServer()
+    try:
+        rclpy.spin(node)
+    except (KeyboardInterrupt, ExternalShutdownException):
+        pass
+    finally:
+        node.destroy_node()
+        rclpy.try_shutdown()
 
-if __name__ == "__main__":
+
+if __name__ == '__main__':
     main()

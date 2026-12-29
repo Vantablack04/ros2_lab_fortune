@@ -12,7 +12,6 @@ install(DIRECTORY
   worlds
   launch
   urdf
-  meshes
   DESTINATION share/${PROJECT_NAME}/
 )
 

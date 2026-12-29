@@ -3,9 +3,9 @@
 <package format="3">
   <name>custom_interfaces</name>
   <version>0.0.0</version>
-  <description>TODO: Package description</description>
-  <maintainer email="itachi@todo.todo">itachi</maintainer>
-  <license>TODO: License declaration</license>
+  <description>Interfaces sur mesure du laboratoire : action ChargeBattery et services AddTwoInts, EmergencyStop, TurtleManager et TurtlePose.</description>
+  <maintainer email="Vantablack04@users.noreply.github.com">Fortune NGOMA</maintainer>
+  <license>MIT</license>
 
   <buildtool_depend>ament_cmake</buildtool_depend>
   <build_depend>rosidl_default_generators</build_depend>

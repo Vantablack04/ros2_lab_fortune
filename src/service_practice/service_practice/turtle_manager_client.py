@@ -1,84 +1,78 @@
-#!/usr/bin/env python
+#!/usr/bin/env python3
+"""
+Client du gestionnaire de tortues : fait apparaître deux tortues, tente un
+doublon (refusé), liste, supprime, puis liste à nouveau.
+"""
+import time
 
-import rospy
-from service_practice.srv import TurtleManager, TurtleManagerRequest
+import rclpy
+from rclpy.executors import ExternalShutdownException
+from rclpy.node import Node
 
-class TurtleManagerClient:
+from custom_interfaces.srv import TurtleManager
+
+
+class TurtleManagerClient(Node):
     def __init__(self):
-        rospy.wait_for_service('turtle_manager')
-        self.turtle_manager = rospy.ServiceProxy('turtle_manager', TurtleManager)
+        super().__init__('turtle_manager_client')
+        self.cli = self.create_client(TurtleManager, 'turtle_manager')
+        while not self.cli.wait_for_service(timeout_sec=1.0):
+            self.get_logger().info('Waiting for the turtle_manager service...')
+
+    def call(self, command, name='', x=0.0, y=0.0, theta=0.0):
+        request = TurtleManager.Request()
+        request.command, request.turtle_name = command, name
+        request.x, request.y, request.theta = float(x), float(y), float(theta)
+        future = self.cli.call_async(request)
+        rclpy.spin_until_future_complete(self, future)
+        response = future.result()
+        if response is None:
+            self.get_logger().error(f'Service call failed: {future.exception()}')
+        return response
 
     def spawn_turtle(self, name, x=5.0, y=5.0, theta=0.0):
-        req = TurtleManagerRequest()
-        req.command = "spawn"
-        req.turtle_name = name
-        req.x = x
-        req.y = y
-        req.theta = theta
-        
-        try:
-            response = self.turtle_manager(req)
-            rospy.loginfo("Spawn Result: %s", response.message)
-            return response.success
-        except rospy.ServiceException as e:
-            rospy.logerr("Service call failed: %s", e)
-            return False
+        response = self.call('spawn', name, x, y, theta)
+        if response:
+            self.get_logger().info(f'Spawn Result: {response.message}')
+        return bool(response and response.success)
 
     def list_turtles(self):
-        req = TurtleManagerRequest()
-        req.command = "list"
-        
-        try:
-            response = self.turtle_manager(req)
-            rospy.loginfo("List Result: %s", response.message)
+        response = self.call('list')
+        if response:
+            self.get_logger().info(f'List Result: {response.message}')
             if response.turtle_list:
-                rospy.loginfo("Active turtles: %s", response.turtle_list)
-            return response.turtle_list
-        except rospy.ServiceException as e:
-            rospy.logerr("Service call failed: %s", e)
-            return []
+                self.get_logger().info(f'Active turtles: {list(response.turtle_list)}')
+            return list(response.turtle_list)
+        return []
 
     def delete_turtle(self, name):
-        req = TurtleManagerRequest()
-        req.command = "delete"
-        req.turtle_name = name
-        
-        try:
-            response = self.turtle_manager(req)
-            rospy.loginfo("Delete Result: %s", response.message)
-            return response.success
-        except rospy.ServiceException as e:
-            rospy.logerr("Service call failed: %s", e)
-            return False
+        response = self.call('delete', name)
+        if response:
+            self.get_logger().info(f'Delete Result: {response.message}')
+        return bool(response and response.success)
+
 
 def main():
-    rospy.init_node('turtle_manager_client')
+    rclpy.init()
     client = TurtleManagerClient()
-    
-    # Test sequence
-    rospy.sleep(1)
-    
-    # Spawn some turtles
-    client.spawn_turtle("turtle2", 2.0, 2.0, 1.57)
-    rospy.sleep(1)
-    
-    client.spawn_turtle("turtle3", 8.0, 8.0, 3.14)
-    rospy.sleep(1)
-    
-    # Try to spawn duplicate (should fail)
-    client.spawn_turtle("turtle2", 1.0, 1.0, 0.0)
-    rospy.sleep(1)
-    
-    # List all turtles
-    client.list_turtles()
-    rospy.sleep(1)
-    
-    # Delete a turtle
-    client.delete_turtle("turtle2")
-    rospy.sleep(1)
-    
-    # List again to confirm
-    client.list_turtles()
+    try:
+        client.spawn_turtle('turtle2', 2.0, 2.0, 1.57)
+        time.sleep(1.0)
+        client.spawn_turtle('turtle3', 8.0, 8.0, 3.14)
+        time.sleep(1.0)
+        client.spawn_turtle('turtle2', 1.0, 1.0, 0.0)  # doublon : doit échouer
+        time.sleep(1.0)
+        client.list_turtles()
+        time.sleep(1.0)
+        client.delete_turtle('turtle2')
+        time.sleep(1.0)
+        client.list_turtles()
+    except (KeyboardInterrupt, ExternalShutdownException):
+        pass
+    finally:
+        client.destroy_node()
+        rclpy.try_shutdown()
 
-if __name__ == "__main__":
+
+if __name__ == '__main__':
     main()

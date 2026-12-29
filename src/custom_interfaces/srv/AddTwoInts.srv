@@ -1,0 +1,7 @@
+# Deux entiers en entrée ; le serveur additionne, multiplie ou soustrait
+# selon les valeurs reçues (voir service_practice/add_server.py)
+int64 a
+int64 b
+---
+int64 sum
+string message

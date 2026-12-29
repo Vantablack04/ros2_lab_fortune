@@ -3,12 +3,15 @@
 <package format="3">
   <name>my_first_package</name>
   <version>0.0.0</version>
-  <description>TODO: Package description</description>
-  <maintainer email="itachi@todo.todo">itachi</maintainer>
-  <license>TODO: License declaration</license>
+  <description>Premiers pas en ROS 2 : publisher et subscriber, nombres doublés, ping-pong entre deux nœuds et un carré dessiné dans turtlesim.</description>
+  <maintainer email="Vantablack04@users.noreply.github.com">Fortune NGOMA</maintainer>
+  <license>MIT</license>
 
   <depend>rclpy</depend>
   <depend>std_msgs</depend>
+
+  <depend>geometry_msgs</depend>
+  <exec_depend>turtlesim</exec_depend>
 
   <test_depend>ament_copyright</test_depend>
   <test_depend>ament_flake8</test_depend>

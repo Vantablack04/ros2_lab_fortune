@@ -1,0 +1,5 @@
+# Commande : "stop", "reset" ou "status"
+string command
+---
+bool success
+string message

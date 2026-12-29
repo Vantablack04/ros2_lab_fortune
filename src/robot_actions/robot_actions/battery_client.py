@@ -8,6 +8,7 @@ It requests charging and shows progress.
 
 import sys
 import rclpy
+from rclpy.executors import ExternalShutdownException
 from rclpy.action import ActionClient
 from rclpy.action.client import ClientGoalHandle,GoalStatus
 from rclpy.node import Node
@@ -103,7 +104,7 @@ class BatteryClient(Node):
             self.get_logger().error(f'❌ CHARGING FAILED (status: {status})')
         
         self.get_logger().info('=================================')
-        rclpy.shutdown()
+        rclpy.try_shutdown()
 
     def feedback_callback(self, feedback_msg):
         """
@@ -154,7 +155,7 @@ def main(args=None):
     # Keep running until done
     try:
         rclpy.spin(client)
-    except KeyboardInterrupt:
+    except (KeyboardInterrupt, ExternalShutdownException):
         client.get_logger().info('🛑 Interrupted by user')
     
     client.destroy_node()

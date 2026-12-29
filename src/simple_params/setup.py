@@ -21,9 +21,9 @@ setup(
     ],
     install_requires=['setuptools'],
     zip_safe=True,
-    maintainer='Your Name',
-    maintainer_email='you@example.com',
-    description='Simple parameterized nodes',
+    maintainer='Fortune NGOMA',
+    maintainer_email='Vantablack04@users.noreply.github.com',
+    description='Capteur de température simulé, réglé par paramètres ROS 2 et fichiers YAML (profils intérieur et extérieur).',
     license='MIT',
     tests_require=['pytest'],
     entry_points={
